@@ -10,6 +10,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const error = typeof params.error === "string" ? messages[params.error] : undefined;
   const sent = params.sent === "1";
+  const confirmed = params.confirmed === "1";
 
   return (
     <main className="min-h-screen grid place-items-center px-5">
@@ -24,6 +25,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {sent && (
             <p className="text-sm text-spruce bg-spruce/10 rounded-lg px-3 py-2">
               Check your email for a link to finish creating your account.
+            </p>
+          )}
+          {confirmed && (
+            <p className="text-sm text-spruce bg-spruce/10 rounded-lg px-3 py-2">
+              Your email is confirmed. Sign in with your password.
             </p>
           )}
           <label className="field">

@@ -20,4 +20,8 @@ Migration 2 (`record_locks_properties`) adds:
 - **Pick lists** as editable records, **owners, contacts, vendors, properties**, beds, links, appliances, parts and accounts.
 - **Secrets** (door codes, account logins) in the `app` schema, which the API can't reach. Read and write them only through `reveal_access_codes`, `set_access_code`, `reveal_account` and `set_account_secrets`; every reveal is logged and values never reach the change log. Don't add a secret column to a `public` table: the audit trigger copies whole rows.
 
-Tests: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/migration_2.sql` (everything rolls back).
+Migration 3 lets Managers see codes and logins. Migration 4 removes a duplicate foreign key. Give any pair of tables only one foreign key where possible: a second one makes the API's embedded selects ambiguous.
+
+After a schema change, regenerate `src/lib/supabase/types.ts`.
+
+Tests: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/properties.sql` (everything rolls back).

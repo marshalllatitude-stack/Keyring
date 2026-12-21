@@ -1,5 +1,5 @@
--- Acceptance tests for migration 2. Everything is rolled back; any failure raises an error.
--- psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/migration_2.sql
+-- Acceptance tests for migrations 2 and 3. Everything is rolled back; any failure raises an error.
+-- psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/properties.sql
 begin;
 
 create schema t;
@@ -137,14 +137,18 @@ begin
   perform reopen_period((select id from period_locks where org_id = oa), 'TEST');
   update t.dated set note = 'y' where id = d;
 
-  -- Manager: edits, but no codes, deletes or locks
+  -- Manager: edits and sees codes (unless an Admin switches that off); no deletes or locks
   perform t.act(a2);
   update properties set levels = 2 where id = pa;
   perform t.ok('manager edits', (select levels = 2 from properties where id = pa));
   perform t.refused('manager deletes property', format('delete from properties where id = %L', pa));
-  perform t.ok('manager sees no access items', not exists (select 1 from property_access_items));
-  perform t.refused('manager reveals codes', format('select * from reveal_access_codes(%L)', pa), 'Not allowed');
-  perform t.refused('manager reveals account', format('select * from reveal_account(%L)', acc), 'Not allowed');
+  perform t.ok('manager sees and changes codes', (select value = 'TESTCODE-2' from reveal_access_codes(pa)));
+  perform set_access_code(itm, 'TESTCODE-3');
+  perform t.ok('manager sees account logins', (select password = 'TESTPASS-2' from reveal_account(acc)));
+  execute 'reset role'; update profiles set special = special - 'view_secrets' where org_id = oa and name = 'Manager'; execute 'set local role authenticated';
+  perform t.ok('switched off: no access items', not exists (select 1 from property_access_items));
+  perform t.refused('switched off: no codes', format('select * from reveal_access_codes(%L)', pa), 'Not allowed');
+  perform t.refused('switched off: no account logins', format('select * from reveal_account(%L)', acc), 'Not allowed');
   perform t.refused('manager locks', format('select lock_record(''properties'', %L, ''x'')', pa), 'Not allowed');
   perform t.refused('manager changes roles', 'update profiles set is_admin = true');
 
@@ -199,5 +203,5 @@ begin
   perform t.refused('anon reads properties', 'select 1 from public.properties', 'permission denied');
   execute 'reset role';
 end $$;
-select 'all migration 2 tests passed' as result;
+select 'all property tests passed' as result;
 rollback;

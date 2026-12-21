@@ -1,48 +1,14 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
+import { Shell } from "@/components/shell";
+import { getSession } from "@/lib/session";
 import { createCompany } from "./actions";
-import { signOut } from "./login/actions";
-
-type Membership = {
-  org_id: string;
-  display_name: string;
-  organizations: { name: string } | null;
-  profiles: { name: string; is_admin: boolean } | null;
-};
 
 export default async function Home() {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims) redirect("/login");
-  const userId = claims.claims.sub;
-
-  const { data: mine } = await supabase
-    .from("memberships")
-    .select("org_id, display_name, organizations(name), profiles(name, is_admin)")
-    .eq("user_id", userId)
-    .eq("active", true)
-    .returns<Membership[]>();
-
-  const current = mine?.[0];
-
+  const { me } = await getSession();
   return (
-    <main className="min-h-screen">
-      <header className="bg-spruce text-white">
-        <div className="mx-auto max-w-5xl px-5 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gold grid place-items-center text-spruce font-bold">K</div>
-            <span className="font-bold">{current?.organizations?.name ?? "Keyring"}</span>
-          </div>
-          <form action={signOut}>
-            <button className="text-sm text-white/80 hover:text-white">Sign out</button>
-          </form>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl px-5 py-8">
-        {current ? <Workspace orgId={current.org_id} me={current} /> : <CreateCompany />}
-      </div>
-    </main>
+    <Shell company={me?.organizations?.name ?? "Keyring"} active="home">
+      {me ? <Workspace orgId={me.org_id} name={me.display_name} role={me.profiles?.name} /> : <CreateCompany />}
+    </Shell>
   );
 }
 
@@ -66,24 +32,28 @@ function CreateCompany() {
   );
 }
 
-async function Workspace({ orgId, me }: { orgId: string; me: Membership }) {
-  const supabase = await createClient();
+async function Workspace({ orgId, name, role }: { orgId: string; name: string; role?: string }) {
+  const { supabase } = await getSession();
   const [{ data: team }, { data: roles }] = await Promise.all([
     supabase
       .from("memberships")
       .select("id, display_name, active, profiles(name)")
       .eq("org_id", orgId)
       .order("display_name")
-      .returns<{ id: string; display_name: string; active: boolean; profiles: { name: string } | null }[]>(),
+      ,
     supabase.from("profiles").select("id, name, is_admin").eq("org_id", orgId).order("name"),
   ]);
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-ink">Welcome, {me.display_name}</h1>
-        <p className="text-muted">Your role: {me.profiles?.name}</p>
+        <h1 className="text-2xl font-bold text-ink">Welcome, {name}</h1>
+        <p className="text-muted">Your role: {role}</p>
       </div>
+      <Link href="/properties" className="card block hover:border-spruce">
+        <span className="block text-lg font-bold">Properties</span>
+        <span className="text-sm text-muted">Codes, vendors, appliances, filters and accounts for every property.</span>
+      </Link>
       <div className="grid gap-6 md:grid-cols-2">
         <section className="card">
           <h2 className="font-semibold text-ink mb-3">Team</h2>

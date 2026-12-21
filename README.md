@@ -13,3 +13,11 @@ Operations software for property management teams. Multi-company: every table is
 
 ## Database
 Migrations live in `supabase/migrations/`. Migration 1 (`core_tenancy_roles_audit`) creates organizations, profiles (roles), memberships, period locks and an append-only audit log, with row-level security on every table.
+
+Migration 2 (`record_locks_properties`) adds:
+- **Permissions per object** (`app.orgs_with`), with working Manager and Field defaults.
+- **Locks any table can use**: `app.guard_period('<date column>')` for closed months and `app.guard_lock()` with `lock_record` / `unlock_record` for single records.
+- **Pick lists** as editable records, **owners, contacts, vendors, properties**, beds, links, appliances, parts and accounts.
+- **Secrets** (door codes, account logins) in the `app` schema, which the API can't reach. Read and write them only through `reveal_access_codes`, `set_access_code`, `reveal_account` and `set_account_secrets`; every reveal is logged and values never reach the change log. Don't add a secret column to a `public` table: the audit trigger copies whole rows.
+
+Tests: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/migration_2.sql` (everything rolls back).

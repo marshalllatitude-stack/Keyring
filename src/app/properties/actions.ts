@@ -1,6 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import type { Result } from "@/components/sheet";
+import { explain, type DbError } from "@/lib/db-error";
 import { requireCompany } from "@/lib/session";
 
 // Every write goes through the signed-in person's own database rights. Hiding a button is a courtesy;
@@ -15,24 +16,6 @@ const url = (form: FormData, key: string) => {
   const value = text(form, key);
   return value && !/^[a-z][a-z0-9+.-]*:/i.test(value) ? `https://${value}` : value;
 };
-
-type DbError = { code?: string; message: string } | null;
-
-function explain(error: DbError): string {
-  if (!error) return "";
-  if (error.code === "P0001") return error.message; // raised by our own rules, already in plain words
-  if (error.code === "23505") {
-    if (error.message.includes("properties_name")) return "A property with that name already exists.";
-    if (error.message.includes("vendors_name")) return "A vendor with that name already exists.";
-    return "That's already on this property.";
-  }
-  if (error.code === "23514" && /url|website/.test(error.message)) return "That web address doesn't look right. It should start with https://";
-  if (error.code === "23514" && error.message.includes("bathrooms")) return "Bathrooms go in halves, like 2 or 2.5.";
-  if (["23514", "22P02", "22003", "22007", "22008"].includes(error.code ?? "")) return "One of the values isn't valid. Check the numbers and dates.";
-  if (error.code === "42501") return "Your role doesn't allow that change.";
-  console.error("Property save failed", error.code, error.message);
-  return "That didn't save. Try again.";
-}
 
 // An update or delete the database filters out comes back as zero rows, not as an error.
 function outcome({ data, error }: { data: unknown[] | null; error: DbError }): { error?: string } {

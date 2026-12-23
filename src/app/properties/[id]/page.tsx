@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Area, Check, Field, Pick, PropertyHeaderFields } from "@/components/fields";
+import { Chat } from "@/components/chat";
+import { PropertyTabs } from "@/components/property-tabs";
 import { AccessList, AccountDetails } from "@/components/reveal";
 import { RemoveButton, Sheet } from "@/components/sheet";
 import { Shell } from "@/components/shell";
 import { count, day, todayIn } from "@/lib/format";
+import { isId, loadChat } from "@/lib/chat-data";
 import { requireCompany } from "@/lib/session";
 import {
   addVendor, deleteProperty, lockProperty, removeRow, replacePart, revealAccount, revealCodes, saveAccess, saveAccount,
@@ -14,9 +17,11 @@ import {
 
 export const metadata: Metadata = { title: "Property · Keyring" };
 
-export default async function PropertyPage({ params }: PageProps<"/properties/[id]">) {
+export default async function PropertyPage({ params, searchParams }: PageProps<"/properties/[id]">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { message } = await searchParams;
+  const target = isId(message) ? message : undefined;
+  if (!isId(id)) notFound();
   const { supabase, me, can, special } = await requireCompany();
 
   const { data: property, error } = await supabase.from("properties").select("*").eq("id", id).maybeSingle();
@@ -24,7 +29,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
   if (!property) notFound();
   const org = property.org_id;
 
-  const [picks, team, owners, contacts, beds, propertyVendors, allVendors, links, assets, partRows, partStatus, replacements, access, accounts, locks] =
+  const [picks, team, owners, contacts, beds, propertyVendors, allVendors, links, assets, partRows, partStatus, replacements, access, accounts, locks, people, chat] =
     await Promise.all([
       supabase.from("picklist_values").select("id, list, label, active").eq("org_id", org).order("position"),
       supabase.from("memberships").select("id, display_name, active").eq("org_id", org).order("display_name"),
@@ -42,9 +47,12 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
       supabase.from("property_access_items").select("id, kind_id, notes, has_value").eq("property_id", id).order("created_at"),
       supabase.from("property_accounts").select("*").eq("property_id", id).order("created_at"),
       supabase.from("record_locks").select("reason, locked_at").eq("table_name", "properties").eq("record_id", id).is("unlocked_at", null).maybeSingle(),
+      supabase.rpc("chat_people", { p_org: org }),
+      loadChat(id, { include: target }),
     ]);
-  const failed = [picks, team, owners, contacts, beds, propertyVendors, allVendors, links, assets, partRows, partStatus, replacements, access, accounts, locks].find((r) => r.error);
+  const failed = [picks, team, owners, contacts, beds, propertyVendors, allVendors, links, assets, partRows, partStatus, replacements, access, accounts, locks, people].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
+  if (!chat) notFound(); // deleted a moment ago
 
   const locked = locks.data;
   const edit = can("properties", "edit") && !locked;
@@ -78,14 +86,15 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
 
   return (
     <Shell company={me.organizations?.name ?? "Keyring"} active="properties">
-      <Link href="/properties" className="inline-flex min-h-11 items-center text-sm font-semibold text-spruce hover:underline">← All properties</Link>
+      <PropertyTabs top={<>
+      <Link href="/properties" className="on-details inline-flex min-h-11 items-center text-sm font-semibold text-spruce hover:underline">← All properties</Link>
 
-      <header className="mb-4 rounded-2xl bg-[#2b3a35] p-5 text-white sm:p-6">
+      <header className="property-header mb-4 rounded-2xl bg-[#2b3a35] p-5 text-white sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            {place && <p className="text-sm text-[#c9d3ce]">{place}</p>}
+            {place && <p className="on-details text-sm text-[#c9d3ce]">{place}</p>}
             <h1 className="text-2xl font-extrabold break-words sm:text-3xl">{property.name}</h1>
-            <p className="mt-2 flex flex-wrap gap-2 text-sm">
+            <p className="on-details mt-2 flex flex-wrap gap-2 text-sm">
               <span className="rounded-full bg-[#d7f0e4] px-3 py-1 font-bold text-[#12432f] capitalize">{property.status}</span>
               {[label(property.type_id), size].filter(Boolean).map((t) => <span key={t} className="rounded-full bg-white/15 px-3 py-1">{t}</span>)}
             </p>
@@ -108,8 +117,8 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
           )}
         </div>
       )}
-
-      <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      </>}>
+      <dl className="on-details mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         {seesOwners && <Fact label="Owner" value={owner?.name ?? "Not set"} warn={!owner} />}
         <Fact label="Lead" value={person(property.lead_id) ?? "Not set"} warn={!property.lead_id} />
         <Fact label="Next part due" value={nextPart ? `${nextPart.name}, ${day(nextPart.next_due)}` : "Nothing scheduled"}
@@ -118,6 +127,12 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
       </dl>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="on-chat">
+          <Chat propertyId={id} propertyName={property.name} initial={chat} people={people.data!} meId={me.id} zone={zone} target={target}
+            canPin={can("properties", "edit")} canDelete={Boolean(me.profiles?.is_admin)} />
+        </div>
+
+        <div className="on-details grid gap-4">
         {secrets && (
           <Section title="Entry and access" add={edit && (
             <Sheet label="+ Add" ariaLabel="Add an access code" title="Add an access code" action={saveAccess.bind(null, id, null)}>
@@ -173,6 +188,8 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
             ["Lead", person(property.lead_id)], ["PMS listing ID", property.pms_listing_id], ["Notes", property.notes],
           ]} />
         </Section>
+
+        </div>
 
         {seesOwners && (
           <Section title="Owner" add={editsOwners && (
@@ -385,23 +402,24 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
       </div>
 
       {!locked && (special("lock_records") || can("properties", "delete")) && (
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <div className="on-details mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           {special("lock_records") && (
             <Sheet label="Lock this property" title={`Lock ${property.name}`} submit="Lock" action={lockProperty.bind(null, id)}>
-              <p className="text-sm text-muted">Nobody can change anything on this page until an Admin unlocks it.</p>
+              <p className="text-sm text-muted">Nobody can change this property&apos;s details until an Admin unlocks it. Chat stays open.</p>
               <Field label="Why are you locking it?" name="reason" required />
             </Sheet>
           )}
           {can("properties", "delete") && <RemoveButton label="Delete" name={`${property.name} and everything on this page`} action={deleteProperty.bind(null, id)} />}
         </div>
       )}
+      </PropertyTabs>
     </Shell>
   );
 }
 
 function Section({ title, add, children }: { title: string; add?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="card" aria-label={title}>
+    <section className="card on-details" aria-label={title}>
       <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold">{title}</h2>
         {add}

@@ -22,6 +22,8 @@ Migration 2 (`record_locks_properties`) adds:
 
 Migration 3 lets Managers see codes and logins. Migration 4 removes a duplicate foreign key. Give any pair of tables only one foreign key where possible: a second one makes the API's embedded selects ambiguous.
 
+Migration 5 (`property_chat`) adds property chat and the bell. People's messages (`property_messages`) and Keyring's own lines (`property_events`) are separate tables shown in one feed by `property_chat()`. Everyone who can see a property can read and post, and a property lock doesn't cover chat. All writes go through functions such as `post_message`; the tables are read-only to the API. To post a new kind of event, add it to the `kind` check and call `app.post_event` from the function that does the work.
+
 After a schema change, regenerate `src/lib/supabase/types.ts`.
 
-Tests: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/properties.sql` (everything rolls back).
+Tests: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/properties.sql`, and the same for `chat.sql` (everything rolls back).

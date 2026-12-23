@@ -1205,6 +1205,21 @@ export type Database = {
       }
     }
     Functions: {
+      chat_people: {
+        Args: { p_org: string }
+        Returns: {
+          email: string
+          id: string
+          name: string
+        }[]
+      }
+      chat_unread: {
+        Args: { p_org: string }
+        Returns: {
+          property_id: string
+          unread: number
+        }[]
+      }
       close_period: {
         Args: { p_end: string; p_org: string; p_start: string }
         Returns: string
@@ -1212,6 +1227,18 @@ export type Database = {
       create_organization: {
         Args: { p_display_name: string; p_name: string }
         Returns: string
+      }
+      delete_event: {
+        Args: { p_event: string }
+        Returns: undefined
+      }
+      delete_message: {
+        Args: { p_message: string }
+        Returns: undefined
+      }
+      edit_message: {
+        Args: { p_body: string; p_mentions?: string[]; p_message: string }
+        Returns: undefined
       }
       lock_record: {
         Args: { p_id: string; p_reason: string; p_table: string }
@@ -1225,6 +1252,39 @@ export type Database = {
           p_spares_used?: number
         }
         Returns: string
+      }
+      mark_chat_read: {
+        Args: { p_property: string; p_through: string }
+        Returns: undefined
+      }
+      mark_notices_read: {
+        Args: { p_notice?: string; p_org: string }
+        Returns: undefined
+      }
+      my_notices: {
+        Args: { p_limit?: number; p_org: string }
+        Returns: {
+          author: string
+          body: string
+          created_at: string
+          id: string
+          message_id: string
+          property_id: string
+          property_name: string
+          unread: boolean
+        }[]
+      }
+      pin_message: {
+        Args: { p_message: string; p_pinned: boolean }
+        Returns: undefined
+      }
+      post_message: {
+        Args: { p_body: string; p_mentions?: string[]; p_property: string; p_reply_to?: string }
+        Returns: string
+      }
+      property_chat: {
+        Args: { p_include?: string; p_limit?: number; p_property: string; p_show?: string }
+        Returns: Json
       }
       reopen_period: {
         Args: { p_lock: string; p_reason: string }

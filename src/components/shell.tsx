@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { signOut } from "@/app/login/actions";
+import { loadHeader } from "@/lib/chat-data";
+import { getSession } from "@/lib/session";
+import { HeaderLive } from "./header-live";
 
-export function Shell({ company, active, children }: { company: string; active: "home" | "properties"; children: React.ReactNode }) {
-  const tab = (on: boolean) =>
-    `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold ${on ? "bg-white/15 text-white" : "text-white/80 hover:text-white"}`;
+export async function Shell({ company, active, children }: { company: string; active: "home" | "properties"; children: React.ReactNode }) {
+  const [header, { me }] = await Promise.all([loadHeader(), getSession()]);
   return (
     <main className="min-h-screen">
       <header className="bg-spruce text-white">
@@ -12,13 +14,10 @@ export function Shell({ company, active, children }: { company: string; active: 
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold font-bold text-spruce">K</span>
             <span className="truncate font-bold">{company}</span>
           </Link>
+          <HeaderLive initial={header} active={active} zone={me?.organizations?.time_zone ?? "America/Denver"} />
           <form action={signOut} className="sm:order-last">
             <button className="min-h-11 text-sm text-white/80 hover:text-white">Sign out</button>
           </form>
-          <nav aria-label="Main" className="flex w-full gap-1 sm:w-auto">
-            <Link href="/" className={tab(active === "home")} aria-current={active === "home" ? "page" : undefined}>Home</Link>
-            <Link href="/properties" className={tab(active === "properties")} aria-current={active === "properties" ? "page" : undefined}>Properties</Link>
-          </nav>
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-5 py-6 sm:py-8">{children}</div>

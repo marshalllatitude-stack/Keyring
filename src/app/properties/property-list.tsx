@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-export type Row = { id: string; name: string; type: string | null; status: string; place: string; size: string; alert: string | null };
+export type Row = { id: string; name: string; unread: number; type: string | null; status: string; place: string; size: string; alert: string | null };
 
 export function PropertyList({ rows }: { rows: Row[] }) {
   const [query, setQuery] = useState("");
@@ -21,6 +21,7 @@ export function PropertyList({ rows }: { rows: Row[] }) {
             <Link href={`/properties/${r.id}`} className="card block h-full hover:border-spruce">
               <span className="flex items-start justify-between gap-2">
                 <span className="text-lg font-bold text-ink">{r.name}</span>
+                {r.unread > 0 && <span className="shrink-0 rounded-full bg-spruce px-2.5 py-0.5 text-xs font-bold text-white">{r.unread} unread</span>}
                 {r.status !== "active" && <span className="chip capitalize">{r.status}</span>}
               </span>
               {r.place && <span className="block text-sm text-muted">{r.place}</span>}

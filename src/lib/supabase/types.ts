@@ -115,6 +115,50 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_reads: {
+        Row: {
+          member_id: string
+          org_id: string
+          property_id: string
+          read_through: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          org_id: string
+          property_id: string
+          read_through: string
+        }
+        Update: {
+          member_id?: string
+          org_id?: string
+          property_id?: string
+          read_through?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reads_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reads_org_id_member_id_fkey"
+            columns: ["org_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "chat_reads_org_id_property_id_fkey"
+            columns: ["org_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
       contacts: {
         Row: {
           created_at: string
@@ -241,6 +285,103 @@ export type Database = {
             columns: ["org_id", "profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      message_mentions: {
+        Row: {
+          label: string
+          member_id: string
+          message_id: string
+          org_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          label: string
+          member_id: string
+          message_id: string
+          org_id: string
+        }
+        Update: {
+          label?: string
+          member_id?: string
+          message_id?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_mentions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_mentions_org_id_member_id_fkey"
+            columns: ["org_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "message_mentions_org_id_message_id_fkey"
+            columns: ["org_id", "message_id"]
+            isOneToOne: false
+            referencedRelation: "property_messages"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      notices: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          member_id: string
+          message_id: string
+          org_id: string
+          read_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          member_id: string
+          message_id: string
+          org_id: string
+          read_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          member_id?: string
+          message_id?: string
+          org_id?: string
+          read_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notices_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notices_org_id_member_id_fkey"
+            columns: ["org_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "notices_org_id_message_id_fkey"
+            columns: ["org_id", "message_id"]
+            isOneToOne: false
+            referencedRelation: "property_messages"
             referencedColumns: ["org_id", "id"]
           },
         ]
@@ -939,6 +1080,59 @@ export type Database = {
           },
         ]
       }
+      property_events: {
+        Row: {
+          actor_id: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          org_id: string
+          property_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          kind: string
+          org_id: string
+          property_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          org_id?: string
+          property_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_events_org_id_actor_id_fkey"
+            columns: ["org_id", "actor_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "property_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_events_org_id_property_id_fkey"
+            columns: ["org_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
       property_links: {
         Row: {
           created_at: string
@@ -991,6 +1185,75 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "properties"
             referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      property_messages: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          org_id: string
+          pinned_at: string | null
+          pinned_by: string | null
+          property_id: string
+          reply_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          org_id: string
+          pinned_at?: string | null
+          pinned_by?: string | null
+          property_id: string
+          reply_to?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          org_id?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
+          property_id?: string
+          reply_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_messages_org_id_author_id_fkey"
+            columns: ["org_id", "author_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "property_messages_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_messages_org_id_property_id_fkey"
+            columns: ["org_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "property_messages_org_id_property_id_reply_to_fkey"
+            columns: ["org_id", "property_id", "reply_to"]
+            isOneToOne: false
+            referencedRelation: "property_messages"
+            referencedColumns: ["org_id", "property_id", "id"]
           },
         ]
       }
@@ -1228,14 +1491,8 @@ export type Database = {
         Args: { p_display_name: string; p_name: string }
         Returns: string
       }
-      delete_event: {
-        Args: { p_event: string }
-        Returns: undefined
-      }
-      delete_message: {
-        Args: { p_message: string }
-        Returns: undefined
-      }
+      delete_event: { Args: { p_event: string }; Returns: undefined }
+      delete_message: { Args: { p_message: string }; Returns: undefined }
       edit_message: {
         Args: { p_body: string; p_mentions?: string[]; p_message: string }
         Returns: undefined
@@ -1279,11 +1536,21 @@ export type Database = {
         Returns: undefined
       }
       post_message: {
-        Args: { p_body: string; p_mentions?: string[]; p_property: string; p_reply_to?: string }
+        Args: {
+          p_body: string
+          p_mentions?: string[]
+          p_property: string
+          p_reply_to?: string
+        }
         Returns: string
       }
       property_chat: {
-        Args: { p_include?: string; p_limit?: number; p_property: string; p_show?: string }
+        Args: {
+          p_include?: string
+          p_limit?: number
+          p_property: string
+          p_show?: string
+        }
         Returns: Json
       }
       reopen_period: {
